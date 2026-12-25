@@ -3,7 +3,7 @@ description: |
   update pnpm-lock.yaml and make PR
 
   With pnpm workspaces, set `working-directory` to the workspace root.
-  `catalog:` versions are not updated by pnpm 9; use pnpm 10 or later.
+  `pnpm update` updates `catalog:` versions only with pnpm 10.12.0 or later.
 inputs:
   github-token:
     description: github token
