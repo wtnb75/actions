@@ -1,13 +1,16 @@
 name: node deps update
 description: |
   update pnpm-lock.yaml and make PR
+
+  With pnpm workspaces, set `working-directory` to the workspace root.
+  `pnpm update` updates `catalog:` versions only with pnpm 10.12.0 or later.
 inputs:
   github-token:
     description: github token
     default: ${{ github.token }}
     required: false
   working-directory:
-    description: directory containing package.json
+    description: directory containing pnpm-lock.yaml (the workspace root for pnpm workspaces)
     default: "."
     required: false
   test-args:
@@ -26,6 +29,14 @@ inputs:
 runs:
   using: "composite"
   steps:
+  - name: check lockfile
+    run: |
+      if [ ! -f pnpm-lock.yaml ]; then
+        echo "::error::pnpm-lock.yaml not found in $PWD. Set working-directory to the workspace root."
+        exit 1
+      fi
+    shell: bash
+    working-directory: ${{ inputs.working-directory }}
   - name: snapshot dependencies (before)
     continue-on-error: true
     run: |
@@ -68,6 +79,8 @@ runs:
       branch: ${{ inputs.branch }}
       delete-branch: true
       reviewers: ${{ inputs.reviewers }}
+      # git stages nothing if any pathspec has no match: do not list optional files
       add-paths: |
-        ${{ inputs.working-directory }}/pnpm-lock.yaml
-        ${{ inputs.working-directory }}/package.json
+        :(glob)${{ inputs.working-directory }}/**/package.json
+        ${{ inputs.working-directory }}/pnpm-*.yaml
+        :(exclude)*node_modules/*
